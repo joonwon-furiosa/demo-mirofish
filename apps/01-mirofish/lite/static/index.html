@@ -1,0 +1,1043 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MiroFish on RNGD</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Noto+Sans+KR:wght@400;500;700;900&family=Noto+Serif+KR:wght@500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+<style>
+:root{
+  --bg:#ffffff; --paper:#f7f7f6; --paper2:#f1f1ef; --ink:#111111; --ink2:#3a3a3a; --muted:#8a8a8a; --faint:#b8b8b8;
+  --line:#e7e7e5; --line2:#d6d6d3; --dot:#d9d9d6;
+  --accent:#ff4d1c; --accent-soft:#fff1eb; --navy:#1f3f73; --blue:#2c6ecb; --blue-soft:#edf3fc;
+  --sup:#1f8a5b; --sup-soft:#e8f5ee; --neu:#9a9a9a; --opp:#e0364d; --opp-soft:#fdecef; --news:#e89a00;
+  --console:#0b0b0b; --console-ink:#d6d6d6; --console-dim:#6f6f6f;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --sans:"Noto Sans KR",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif;
+  --serif:"Noto Serif KR","Apple Myungjo",serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:14px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+.mono{font-family:var(--mono)}
+::selection{background:var(--accent-soft)}
+
+/* ── header ─────────────────────────────────────────── */
+header{height:56px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:0 24px;border-bottom:1px solid var(--line);background:#fff;position:relative;z-index:20}
+.brand{display:flex;align-items:center;gap:12px;cursor:pointer;user-select:none}
+.brand .word{font:700 19px var(--mono);letter-spacing:.12em}
+.brand .tag{font:500 10.5px var(--mono);letter-spacing:.04em;color:var(--accent);border:1px solid var(--accent);padding:1px 7px;border-radius:3px}
+.seg{display:flex;background:var(--paper2);border-radius:8px;padding:3px;gap:2px}
+.seg button{border:0;background:transparent;padding:5px 16px;border-radius:6px;font-size:12.5px;color:var(--muted)}
+.seg button.on{background:#fff;color:var(--ink);font-weight:700;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.hright{display:flex;justify-content:flex-end;align-items:center;gap:14px;font-size:12.5px;white-space:nowrap}
+.hright .stepno{font-family:var(--mono);color:var(--muted)}
+.hright .stepname{font-weight:700}
+.vsep{width:1px;height:16px;background:var(--line2)}
+.status{display:flex;align-items:center;gap:6px;color:var(--ink2)}
+.sdot{width:7px;height:7px;border-radius:50%;background:var(--sup)}
+.sdot.run{background:var(--accent);animation:pulse 1.2s infinite}
+.sdot.err{background:var(--opp)}
+@keyframes pulse{50%{opacity:.3}}
+.ghost{border:1px solid var(--line2);background:#fff;border-radius:6px;padding:4px 10px;font-size:12px;color:var(--ink2)}
+.ghost:hover{border-color:var(--ink)}
+
+/* ── home ───────────────────────────────────────────── */
+#home{height:calc(100% - 56px);overflow:auto}
+.wrap{max-width:1180px;margin:0 auto;padding:0 32px}
+.hero{display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:center;padding:64px 0 56px}
+.eyebrow{font:500 12px var(--mono);color:var(--ink);display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.eyebrow span+span{color:var(--muted)}
+.hero h1{font:900 clamp(40px,5.2vw,66px)/1.18 var(--sans);letter-spacing:-.03em;margin:22px 0 26px}
+.hero h1 em{font-style:normal;color:var(--accent)}
+.hero p{color:var(--ink2);font-size:15px;line-height:1.95;max-width:560px;margin:0}
+.hero p b{font-family:var(--mono);font-weight:700}
+.hero p mark{background:var(--paper2);padding:1px 6px;font-weight:700}
+.hero .motto{margin-top:30px;font:700 16px var(--sans);letter-spacing:.02em}
+.hero .motto span{font-family:var(--mono);font-weight:500;padding:0 4px}
+#boids{width:100%;aspect-ratio:1/1;max-width:440px;justify-self:center;display:block}
+.below{display:grid;grid-template-columns:.85fr 1.15fr;gap:48px;padding:24px 0 80px;border-top:1px solid var(--line)}
+.kicker{font:500 11.5px var(--mono);color:var(--muted);display:flex;align-items:center;gap:8px;margin:28px 0 12px}
+.kicker::before{content:"";width:8px;height:8px;background:var(--faint)}
+.below h2{font:900 30px var(--sans);margin:0 0 8px;letter-spacing:-.02em}
+.below .desc{color:var(--ink2);margin:0 0 28px}
+.facts{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:34px}
+.fact{padding:6px 0 6px 18px;border-left:2px solid var(--line);min-width:0}
+.fact b{display:block;font:900 24px var(--sans);letter-spacing:-.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fact span{font-size:12px;color:var(--muted)}
+.flow{list-style:none;margin:0;padding:0}
+.flow li{display:grid;grid-template-columns:34px 1fr;gap:4px 10px;padding:12px 0;border-bottom:1px dashed var(--line)}
+.flow li .n{font:500 13px var(--mono);color:var(--faint);grid-row:span 2}
+.flow li b{font-size:14.5px}
+.flow li span{font-size:12.5px;color:var(--muted)}
+.console-card{border:1px solid var(--line2);padding:26px 26px 28px;background:#fff;margin-top:28px}
+.ccap{display:flex;justify-content:space-between;gap:10px;font:500 11.5px var(--mono);color:var(--muted);margin-bottom:10px}
+.ccap b{color:var(--ink);font-weight:500}
+.drop{border:1px dashed var(--line2);background:var(--paper);position:relative}
+.drop.over{border-color:var(--accent);background:var(--accent-soft)}
+.drop textarea{width:100%;min-height:200px;border:0;background:transparent;resize:vertical;padding:16px;font-size:13.5px;line-height:1.75;outline:none}
+.samples{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.chip{border:1px solid var(--line2);background:#fff;border-radius:99px;padding:3px 11px;font-size:12px;color:var(--ink2)}
+.chip:hover,.chip.on{border-color:var(--ink);color:var(--ink)}
+.divider{display:flex;align-items:center;gap:12px;margin:26px -26px 18px;font:500 11px var(--mono);color:var(--faint)}
+.divider::before,.divider::after{content:"";flex:1;height:1px;background:var(--line)}
+.prompt{width:100%;min-height:72px;border:1px solid var(--line);background:var(--paper);padding:12px 14px;font-size:13.5px;resize:vertical;outline:none}
+.sizes{display:flex;gap:8px;margin-top:6px}
+.sizes button{flex:1;border:1px solid var(--line2);background:#fff;padding:10px 0;font:500 13px var(--mono)}
+.sizes button small{display:block;font:400 11px var(--sans);color:var(--muted)}
+.sizes button.on{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.go{width:100%;margin-top:22px;background:var(--ink);color:#fff;border:0;padding:15px;font:700 15px var(--sans);letter-spacing:.02em;display:flex;justify-content:center;gap:10px}
+.go:hover:not(:disabled){background:#222}
+.go:disabled{opacity:.35;cursor:default}
+.foot{font:11.5px var(--mono);color:var(--faint);padding:20px 0 40px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+
+/* ── app layout ─────────────────────────────────────── */
+#app{height:calc(100% - 56px);display:grid;grid-template-rows:1fr 176px}
+#panes{display:grid;grid-template-columns:52% 48%;min-height:0;transition:grid-template-columns .35s ease}
+#app.mode-graph #panes{grid-template-columns:100% 0%}
+#app.mode-work #panes{grid-template-columns:0% 100%}
+.pane{min-width:0;min-height:0;overflow:hidden;position:relative}
+#left{border-right:1px solid var(--line);background-color:#fcfcfb;background-image:radial-gradient(var(--dot) 1px,transparent 1px);background-size:18px 18px}
+.phead{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:10px;padding:14px 16px;z-index:6;pointer-events:none}
+.phead > *{pointer-events:auto}
+.ptitle{font:700 13.5px var(--sans);letter-spacing:.01em;background:rgba(252,252,251,.85);padding:2px 4px}
+.ptabs{display:flex;gap:2px;margin-left:auto;background:#fff;border:1px solid var(--line);border-radius:7px;padding:2px}
+.ptabs button{border:0;background:transparent;font-size:12px;padding:4px 10px;border-radius:5px;color:var(--muted)}
+.ptabs button.on{background:var(--ink);color:#fff}
+.view{position:absolute;inset:0;display:none}
+.view.on{display:block}
+#gsvg{width:100%;height:100%;display:block;cursor:grab}
+#gsvg:active{cursor:grabbing}
+.legend{position:absolute;left:16px;bottom:16px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:12px 14px;font-size:12px;box-shadow:0 2px 10px rgba(0,0,0,.04);max-width:calc(100% - 32px);z-index:3}
+.legend .lt{font:700 11px var(--mono);color:var(--accent);letter-spacing:.06em;margin-bottom:8px;display:flex;gap:12px;align-items:center}
+.legend .lt button{border:0;background:none;padding:0;font:500 11px var(--mono);color:var(--faint)}
+.legend .lt button.on{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+.legend .items{display:flex;flex-wrap:wrap;gap:4px 14px;color:var(--ink2)}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.gstats{position:absolute;right:16px;bottom:16px;font:11px var(--mono);color:var(--muted);text-align:right;line-height:1.7;z-index:3;background:rgba(252,252,251,.8);padding:2px 4px}
+.detail{position:absolute;top:56px;right:16px;width:330px;max-width:calc(100% - 32px);max-height:calc(100% - 72px);overflow:auto;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 30px rgba(0,0,0,.08);z-index:5;display:none}
+.detail.on{display:block}
+.detail .dh{display:flex;align-items:center;gap:8px;padding:14px 16px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#fff}
+.detail .dh b{font-size:14.5px}
+.detail .dx{margin-left:auto;border:0;background:none;font-size:18px;color:var(--muted);line-height:1}
+.detail .db{padding:12px 16px 16px;font-size:12.5px}
+.kv{display:grid;grid-template-columns:72px 1fr;gap:6px 10px;margin:0 0 12px}
+.kv dt{color:var(--muted)}
+.kv dd{margin:0;word-break:break-word}
+.detail h5{margin:12px 0 6px;font-size:12px}
+.detail .sum{color:var(--ink2);line-height:1.7}
+.pill{display:inline-block;font:700 10.5px var(--sans);padding:2px 9px;border-radius:99px;color:#fff;background:var(--accent);white-space:nowrap}
+.pill.sup{background:var(--sup)} .pill.opp{background:var(--opp)} .pill.neu{background:var(--neu)}
+.tagchip{display:inline-block;font-size:11px;padding:1px 8px;border-radius:4px;background:var(--blue-soft);color:var(--blue);margin:0 4px 4px 0}
+.graychip{display:inline-block;font-size:11px;padding:1px 8px;border-radius:4px;background:var(--paper2);color:var(--ink2);margin:0 4px 4px 0}
+.mini-post{border-left:2px solid var(--line);padding:2px 0 2px 10px;margin:6px 0;color:var(--ink2)}
+.btn{border:1px solid var(--line2);background:#fff;border-radius:6px;padding:6px 12px;font-size:12.5px}
+.btn:hover:not(:disabled){border-color:var(--ink)}
+.btn.dark{background:var(--ink);color:#fff;border-color:var(--ink)}
+.btn.dark:hover:not(:disabled){background:#2a2a2a}
+.btn:disabled{opacity:.35;cursor:default}
+#spec{width:100%;height:100%;display:block;cursor:pointer}
+.empty-pane{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--faint);font:12.5px var(--mono);pointer-events:none}
+
+/* report document */
+#reportView{overflow:auto;background:#fff}
+.doc{max-width:760px;margin:0 auto;padding:72px 44px 80px}
+.doc .rlabel{display:flex;align-items:center;gap:12px;font:11px var(--mono);color:var(--muted);flex-wrap:wrap}
+.doc .rlabel b{background:var(--ink);color:#fff;font:700 11px var(--mono);letter-spacing:.06em;padding:4px 9px}
+.doc h1{font:700 32px/1.4 var(--serif);margin:22px 0 14px;letter-spacing:-.01em}
+.doc .subtitle{font:italic 500 15.5px/1.8 var(--serif);color:var(--muted);margin:0 0 26px}
+.doc hr{border:0;border-top:1px solid var(--line);margin:0 0 10px}
+.sec{border-bottom:1px solid var(--line)}
+.sec > summary{list-style:none;display:flex;align-items:baseline;gap:14px;padding:22px 0 14px;cursor:pointer}
+.sec > summary::-webkit-details-marker{display:none}
+.sec > summary .sn{font:500 15px var(--mono);color:var(--faint)}
+.sec > summary h2{font:700 21px/1.45 var(--serif);margin:0;flex:1}
+.sec > summary .chev{color:var(--faint);transition:transform .2s;font-size:13px}
+.sec[open] > summary .chev{transform:rotate(180deg)}
+.sec .body{padding:0 0 22px 30px}
+.doc h3{font:700 14.5px var(--sans);margin:16px 0 6px}
+.doc p{margin:0 0 12px;color:var(--ink2);line-height:1.95;font-size:14.5px}
+.doc blockquote{margin:12px 0 16px;padding:10px 16px;border-left:2px solid var(--ink2);background:var(--paper);font:italic 500 14px/1.85 var(--serif);color:#666}
+.doc ul{margin:0 0 12px;padding-left:20px;color:var(--ink2);line-height:1.9}
+.doc b{color:var(--ink)}
+.typing::after{content:"▍";color:var(--accent);animation:pulse 1s steps(1) infinite;margin-left:2px}
+
+/* ── workbench ──────────────────────────────────────── */
+#right{overflow:auto;background:var(--paper)}
+.wb{padding:18px 20px 30px;display:flex;flex-direction:column;gap:16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:20px 22px;transition:opacity .3s}
+.card.dim{opacity:.5}
+.ch{display:flex;align-items:center;gap:12px}
+.ch .no{font:700 22px var(--mono);letter-spacing:-.02em}
+.ch h3{margin:0;font-size:16px}
+.badge{margin-left:auto;font-size:11px;padding:2px 9px;border-radius:4px;background:var(--paper2);color:var(--muted);white-space:nowrap}
+.badge.run{background:var(--accent-soft);color:var(--accent)}
+.badge.done{background:var(--sup-soft);color:var(--sup)}
+.api{font:11px var(--mono);color:var(--faint);margin:8px 0 4px}
+.cdesc{font-size:13px;color:var(--ink2);margin:0 0 14px}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);background:var(--paper);border-radius:8px;margin-bottom:14px}
+.tiles.t4{grid-template-columns:repeat(4,1fr)}
+.tile{padding:14px 8px;text-align:center}
+.tile b{display:block;font:700 22px var(--mono);letter-spacing:-.02em}
+.tile span{font-size:11px;color:var(--muted)}
+.cfg{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+.cfgt{background:var(--paper);border-radius:8px;padding:10px 12px;min-width:0}
+.cfgt span{display:block;font-size:11px;color:var(--muted)}
+.cfgt b,.cfgt input{font:700 16px var(--mono);border:0;background:transparent;width:100%;padding:0;outline:none}
+.cfgt input{border-bottom:1px dashed var(--line2)}
+.sumbox{background:var(--paper);border-radius:8px;padding:14px 16px;font-size:13px;color:var(--ink2);line-height:1.85}
+.sumbox .lbl{display:flex;align-items:center;gap:6px;font-weight:700;color:var(--ink);margin-bottom:6px}
+.sub-h{font-size:12.5px;font-weight:700;margin:18px 0 10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sub-h .c{font:11px var(--mono);color:var(--muted);font-weight:400}
+.personas{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-height:430px;overflow:auto;padding-right:2px}
+.pcard{border:1px solid var(--line);border-radius:8px;padding:12px 14px;cursor:pointer;transition:border-color .15s;animation:rise .35s ease;min-width:0}
+.pcard:hover{border-color:var(--ink2)}
+.pcard .ph{display:flex;align-items:baseline;gap:6px;margin-bottom:6px}
+.pcard .ph b{font-size:14px;white-space:nowrap}
+.pcard .ph .hd{font:11px var(--mono);color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pcard .ph .pill{margin-left:auto}
+.pcard .bio{font-size:12px;color:var(--ink2);line-height:1.65;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin:6px 0}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.progress{display:flex;align-items:center;gap:12px;font:12px var(--mono);color:var(--muted);margin:4px 0 14px}
+.progress .bar{flex:1;height:4px;background:var(--paper2);border-radius:2px;overflow:hidden}
+.progress .bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .4s}
+.progress b{color:var(--ink)}
+#chart{width:100%;height:150px;display:block}
+.clegend{display:flex;gap:14px;font-size:11.5px;color:var(--muted);margin-top:4px;flex-wrap:wrap}
+.clegend i{display:inline-block;width:9px;height:9px;margin-right:5px;vertical-align:-1px}
+.inject{display:flex;gap:8px;margin-top:6px}
+.inject input{flex:1;min-width:0;border:1px solid var(--line2);border-radius:6px;padding:8px 11px;font-size:13px;outline:none}
+.inject input:focus{border-color:var(--ink)}
+.injlist{margin:8px 0 0;padding:0;list-style:none;font-size:12px}
+.injlist li{color:var(--news);padding:2px 0}
+.feed{max-height:540px;overflow:auto;display:flex;flex-direction:column;gap:10px;padding-right:2px}
+.post{display:grid;grid-template-columns:14px 1fr;gap:10px;animation:rise .3s ease}
+.post .rail{position:relative}
+.post .rail::before{content:"";position:absolute;left:6px;top:6px;bottom:-12px;width:1px;background:var(--line)}
+.post .rail::after{content:"";position:absolute;left:2px;top:4px;width:9px;height:9px;border-radius:50%;background:var(--c,var(--neu))}
+.post .box{border:1px solid var(--line);border-radius:8px;padding:10px 14px;background:#fff;min-width:0}
+.post.news .box{border-color:var(--news);background:#fff9ec}
+.post .ph{display:flex;align-items:baseline;gap:8px;min-width:0}
+.post .ph .ty{font:700 11px var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--ink);white-space:nowrap}
+.post .ph .who{margin-left:auto;font:11px var(--mono);color:var(--muted);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.post .ph .who:hover{color:var(--accent)}
+.post .tx{font-size:13px;color:var(--ink2);margin-top:4px;line-height:1.7;word-break:break-word}
+.post .ref{font-size:12px;color:var(--muted);background:var(--paper);border-radius:4px;padding:5px 9px;margin-top:6px}
+.post .meta{display:flex;gap:12px;font:10.5px var(--mono);color:var(--faint);margin-top:6px}
+.plan{list-style:none;padding:0;margin:0 0 12px;display:flex;flex-direction:column;gap:6px}
+.plan li{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:7px;padding:9px 14px;font-size:13px;background:#fff}
+.plan li .dt{width:7px;height:7px;border-radius:50%;background:var(--line2);flex:none}
+.plan li.done .dt{background:var(--sup)}
+.plan li.run .dt{background:var(--accent);animation:pulse 1s infinite}
+.plan li .k{font:11px var(--mono);color:var(--faint);width:22px;flex:none}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.tool{display:flex;align-items:center;gap:7px;border:1px solid var(--line2);background:#fff;border-radius:99px;padding:7px 14px;font-size:12.5px}
+.tool.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.tool select{border:0;background:transparent;font-size:12.5px;max-width:170px;outline:none;color:inherit}
+.tool select option{color:var(--ink)}
+.chatbox{border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.chathead{display:flex;align-items:center;gap:12px;padding:12px 16px;background:var(--paper);border-bottom:1px solid var(--line)}
+.av{width:34px;height:34px;border-radius:50%;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:center;font:700 13px var(--sans);flex:none}
+.av.sm{width:28px;height:28px;font-size:11.5px}
+.chathead b{display:block;font-size:14px}
+.chathead span{font-size:11.5px;color:var(--muted)}
+.chat{height:340px;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:14px;background:#fff}
+.msg{display:flex;gap:10px;max-width:92%}
+.msg.u{align-self:flex-end;flex-direction:row-reverse}
+.msg .mb{padding:10px 14px;border-radius:12px;font-size:13px;line-height:1.75;white-space:pre-wrap;word-break:break-word}
+.msg.u .mb{background:var(--ink);color:#fff;border-top-right-radius:3px}
+.msg.a .mb{background:var(--paper);border-top-left-radius:3px;color:var(--ink2)}
+.msg .mb blockquote{margin:8px 0;padding:6px 12px;border-left:2px solid var(--ink2);background:#fff;font:italic 13px/1.7 var(--serif);white-space:normal}
+.msg .mt{font:10.5px var(--mono);color:var(--faint);margin-bottom:3px}
+.chatin{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line);background:#fff}
+.chatin input{flex:1;min-width:0;border:1px solid var(--line);background:var(--paper);border-radius:8px;padding:10px 12px;outline:none;font-size:13px}
+.chatin input:focus{border-color:var(--ink2)}
+.dist{display:flex;height:28px;border-radius:6px;overflow:hidden;margin:10px 0 6px;background:var(--paper2)}
+.dist div{display:flex;align-items:center;justify-content:center;color:#fff;font:700 11.5px var(--mono);transition:flex .3s;min-width:0;overflow:hidden;white-space:nowrap}
+.survey{max-height:300px;overflow:auto;display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.sv{display:grid;grid-template-columns:auto 1fr;align-items:start;gap:10px;font-size:12.5px;padding:8px 10px;background:var(--paper);border-radius:6px;animation:rise .25s ease}
+.sv .who{font:11px var(--mono);color:var(--muted);cursor:pointer}
+.sv p{margin:2px 0 0;color:var(--ink2)}
+
+/* ── console ────────────────────────────────────────── */
+#console{background:var(--console);color:var(--console-ink);display:grid;grid-template-columns:1fr 430px;min-height:0;border-top:1px solid #000}
+.cleft,.cright{min-height:0;display:flex;flex-direction:column;padding:10px 18px;min-width:0}
+.cright{border-left:1px solid #1e1e1e}
+.chd{display:flex;justify-content:space-between;gap:10px;font:10.5px var(--mono);letter-spacing:.08em;color:var(--console-dim);margin-bottom:6px;text-transform:uppercase;white-space:nowrap;overflow:hidden}
+#log{flex:1;overflow:auto;font:11.5px/1.75 var(--mono);white-space:pre-wrap}
+#log .t{color:#555;margin-right:12px}
+#log .w{color:#f5b83d}
+#log .ok{color:#58c48f}
+.mgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px 14px}
+.mv span{display:block;font:10px var(--mono);color:var(--console-dim)}
+.mv b{font:700 17px var(--mono);color:#fff;white-space:nowrap}
+.mv b small{font-size:10px;color:var(--console-dim);font-weight:400;margin-left:2px}
+.mv.hot b{color:var(--accent)}
+#spark{width:100%;height:30px;display:block;margin-top:6px}
+.csub{font:10px var(--mono);color:var(--console-dim);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+@media (max-width:980px){
+  .hero,.below{grid-template-columns:1fr} #boids{max-width:320px}
+  #panes,#app.mode-graph #panes,#app.mode-work #panes{grid-template-columns:0% 100%}
+  .seg{display:none} header{grid-template-columns:auto 1fr}
+  #console{grid-template-columns:1fr} .cleft{display:none}
+  .personas,.cfg{grid-template-columns:1fr 1fr}
+}
+@media (max-width:560px){
+  .wrap{padding:0 16px} header{padding:0 16px} .hright .stepno,.hright .vsep,.hright .ghost{display:none}
+  .personas{grid-template-columns:1fr} .tiles.t4{grid-template-columns:repeat(2,1fr)} .brand .tag{display:none}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand" id="brand" title="처음 화면으로"><span class="word">MIROFISH</span><span class="tag">lite · on RNGD</span></div>
+  <div class="seg" id="seg" style="visibility:hidden">
+    <button data-m="graph">그래프</button><button data-m="dual" class="on">듀얼</button><button data-m="work">워크벤치</button>
+  </div>
+  <div class="hright">
+    <button class="ghost" id="btnNew" style="display:none">새 시뮬레이션</button>
+    <span class="stepno" id="stepNo">Step 0/5</span><span class="stepname" id="stepName">대기</span>
+    <span class="vsep"></span>
+    <span class="status"><span class="sdot" id="sdot"></span><span id="stext">Ready</span></span>
+  </div>
+</header>
+
+<!-- ───────────── HOME ───────────── -->
+<section id="home">
+  <div class="wrap">
+    <div class="hero">
+      <div>
+        <div class="eyebrow"><span>간결하고 범용적인 군집지능 엔진</span><span>/ RNGD 포팅판 · classroom</span></div>
+        <h1>기사 한 편으로<br><em>미래</em>를 리허설하다</h1>
+        <p>텍스트 한 단락만 있어도 <b>MiroFish</b>는 그 안의 현실 시드에서 수십~수백 명의 <b>Agent</b>로 이루어진 평행 세계를 자동으로 만듭니다. 신의 시점에서 변수를 주입하고, 복잡한 군집 상호작용 속에서 <mark>"국소 최적해"</mark>를 찾아보세요. 모든 추론은 <b>FuriosaAI RNGD</b> 위에서 돕니다.</p>
+        <div class="motto">미래를 <span>Agent</span> 군집 속에서 미리 돌려보고, 결정은 백 번의 리허설 뒤에</div>
+      </div>
+      <canvas id="boids"></canvas>
+    </div>
+
+    <div class="below">
+      <div>
+        <div class="kicker">시스템 상태</div>
+        <h2 id="sysTitle">연결 확인 중…</h2>
+        <p class="desc" id="sysDesc">예측 엔진이 대기 중입니다. 비정형 텍스트를 넣어 시뮬레이션 시퀀스를 초기화하세요.</p>
+        <div class="facts">
+          <div class="fact"><b id="factDev">RNGD</b><span>FuriosaAI NPU · OpenAI 호환 서빙</span></div>
+          <div class="fact"><b id="factModel">—</b><span id="factModelSub">LLM</span></div>
+        </div>
+        <div class="kicker" style="margin-top:8px">워크플로 시퀀스</div>
+        <ol class="flow">
+          <li><span class="n">01</span><b>지식그래프 구축</b><span>현실 시드에서 개체·관계 추출 → GraphRAG 형태의 세계 골격</span></li>
+          <li><span class="n">02</span><b>환경 구성</b><span>개체 계정 + 일반 시민 페르소나 생성, 팔로우 관계·활동성·영향력 부여</span></li>
+          <li><span class="n">03</span><b>시뮬레이션</b><span>라운드마다 전 에이전트가 동시에 행동 — 게시·답글·공유·좋아요, 신의 시점 변수 주입</span></li>
+          <li><span class="n">04</span><b>예측 리포트</b><span>여론 궤적·진영·전환점을 근거로 Report Agent가 예측을 작성</span></li>
+          <li><span class="n">05</span><b>심층 인터랙션</b><span>Report Agent와 대화, 개별 에이전트 인터뷰, 전체 설문</span></li>
+        </ol>
+      </div>
+      <div>
+        <div class="console-card">
+          <div class="ccap"><span><b>01</b> / 현실 시드</span><span>지원: 붙여넣기 · .md · .txt</span></div>
+          <div class="drop" id="drop"><textarea id="seed" placeholder="뉴스 기사, 정책 초안, 보고서, 소설의 한 장면… 무엇이든 붙여넣거나 파일을 끌어다 놓으세요"></textarea></div>
+          <div class="samples" id="samples"></div>
+          <div class="divider">입력 파라미터</div>
+          <div class="ccap"><span>&gt;_ <b>02</b> / 예측 질문</span></div>
+          <textarea class="prompt" id="question" placeholder="// 자연어로 예측하고 싶은 것을 쓰세요 (예: 이 발표 후 한 달 동안 여론은 어느 쪽으로 기울까?)"></textarea>
+          <div class="ccap" style="margin-top:18px"><span><b>03</b> / 군집 규모</span><span>요청 수 ≈ 에이전트 × 라운드 × 활동성</span></div>
+          <div class="sizes" id="sizes">
+            <button data-n="24">24<small>빠른 리허설</small></button>
+            <button data-n="48" class="on">48<small>수업 기본</small></button>
+            <button data-n="96">96<small>부하 데모</small></button>
+            <button data-n="160">160<small>스트레스</small></button>
+          </div>
+          <button class="go" id="btnStart">엔진 시작 <span>→</span></button>
+        </div>
+      </div>
+    </div>
+    <div class="foot"><span>MiroFish-lite · 666ghj/MiroFish 의 수업용 재구현 (Zep·OASIS → RNGD 단일 엔드포인트)</span><span id="footEp"></span></div>
+  </div>
+</section>
+
+<!-- ───────────── APP ───────────── -->
+<section id="app" class="mode-dual" style="display:none">
+  <div id="panes">
+    <div class="pane" id="left">
+      <div class="phead">
+        <span class="ptitle" id="ptitle">Graph Relationship Visualization</span>
+        <div class="ptabs" id="ptabs"><button data-v="graph" class="on">관계 그래프</button><button data-v="spec">여론 스펙트럼</button><button data-v="report">예측 리포트</button></div>
+        <button class="ghost" id="btnFit" title="화면에 맞추기">⤢</button>
+      </div>
+
+      <div class="view on" id="graphView">
+        <svg id="gsvg"></svg>
+        <div class="empty-pane" id="gEmpty">지식그래프를 구축하는 중…</div>
+        <div class="legend">
+          <div class="lt">ENTITY TYPES <span style="flex:1"></span><button data-c="type" class="on">유형</button><button data-c="stance">입장</button></div>
+          <div class="items" id="legendItems"></div>
+        </div>
+        <div class="gstats" id="gstats"></div>
+        <div class="detail" id="detail"><div class="dh"><b id="dTitle">Node Details</b><span id="dBadge"></span><button class="dx" id="dClose">×</button></div><div class="db" id="dBody"></div></div>
+      </div>
+
+      <div class="view" id="specView"><canvas id="spec"></canvas></div>
+
+      <div class="view" id="reportView">
+        <div class="doc" id="doc"></div>
+      </div>
+    </div>
+
+    <div class="pane" id="right">
+      <div class="wb">
+        <div class="card" id="c1">
+          <div class="ch"><span class="no">01</span><h3>지식그래프 구축</h3><span class="badge" id="b1">대기</span></div>
+          <div class="api">POST /api/graph</div>
+          <p class="cdesc">현실 시드에서 여론에 영향을 줄 개체와 관계를 추출해 세계의 골격을 만듭니다. (원본은 Zep Cloud가 하던 일 — 여기선 RNGD LLM이 직접)</p>
+          <div class="tiles"><div class="tile"><b id="t1e">–</b><span>개체</span></div><div class="tile"><b id="t1r">–</b><span>관계</span></div><div class="tile"><b id="t1t">–</b><span>개체 유형</span></div></div>
+          <div class="sumbox" id="sum1" style="display:none"><div class="lbl">◎ 시드 요약</div><div id="sum1t"></div></div>
+        </div>
+
+        <div class="card dim" id="c2">
+          <div class="ch"><span class="no">02</span><h3>환경 구성 · 에이전트 페르소나</h3><span class="badge" id="b2">대기</span></div>
+          <div class="api">POST /api/agents</div>
+          <p class="cdesc">그래프의 개체(기관·인물)는 대표 계정으로, 나머지는 다양한 일반 시민으로 채웁니다. 6명씩 묶은 요청이 동시에 RNGD로 나갑니다.</p>
+          <div class="tiles"><div class="tile"><b id="t2a">–</b><span>현재 에이전트</span></div><div class="tile"><b id="t2o">–</b><span>개체 대표 계정</span></div><div class="tile"><b id="t2f">–</b><span>팔로우 관계</span></div></div>
+          <div class="sub-h">생성된 에이전트 페르소나 <span class="c" id="pcount"></span></div>
+          <div class="personas" id="personas"></div>
+          <div class="sub-h">시뮬레이션 설정</div>
+          <div class="cfg">
+            <div class="cfgt"><span>총 라운드</span><input type="number" id="rounds" value="6" min="1" max="50"></div>
+            <div class="cfgt"><span>라운드당</span><b>2 시간</b></div>
+            <div class="cfgt"><span>시뮬레이션 시간</span><b id="simHours">12 시간</b></div>
+            <div class="cfgt"><span>동시 요청 상한</span><input type="number" id="conc" value="64" min="1" max="512"></div>
+          </div>
+          <button class="btn dark" id="btnSim" disabled style="width:100%;padding:11px">시뮬레이션 시작 →</button>
+        </div>
+
+        <div class="card dim" id="c3">
+          <div class="ch"><span class="no">03</span><h3>군집 시뮬레이션</h3><span class="badge" id="b3">대기</span></div>
+          <div class="api">POST /api/simulate · SSE /api/events</div>
+          <div class="progress"><span><b id="rLbl">R0</b> / <span id="rTot">6</span></span><div class="bar"><i id="rBar"></i></div><span id="clock">Day 1 08:00</span></div>
+          <div class="tiles t4"><div class="tile"><b id="t3p">0</b><span>게시물</span></div><div class="tile"><b id="t3r">0</b><span>답글</span></div><div class="tile"><b id="t3s">0</b><span>공유</span></div><div class="tile"><b id="t3l">0</b><span>좋아요</span></div></div>
+          <div class="sub-h">라운드별 여론 분포 <span class="c" id="chartLbl"></span></div>
+          <svg id="chart"></svg>
+          <div class="clegend"><span><i style="background:var(--sup)"></i>찬성</span><span><i style="background:#cfcfcc"></i>중립</span><span><i style="background:var(--opp)"></i>반대</span><span><i style="background:var(--ink);height:2px;vertical-align:3px"></i>평균 입장</span><span><i style="background:var(--news);width:2px"></i>변수 주입</span></div>
+          <div class="sub-h">신의 시점 — 변수 주입 <span class="c">다음 라운드 모든 타임라인 최상단에 '속보'로</span></div>
+          <div class="inject"><input id="inject" placeholder="예) 총장이 공청회 후 구술시험 비중을 20%로 낮추겠다고 발표"><button class="btn" id="btnInject">주입</button><button class="btn" id="btnStop" disabled>정지</button></div>
+          <ul class="injlist" id="injlist"></ul>
+          <div class="sub-h">가상 SNS 타임라인 <span class="c" id="feedCount"></span></div>
+          <div class="feed" id="feed"></div>
+        </div>
+
+        <div class="card dim" id="c4">
+          <div class="ch"><span class="no">04</span><h3>예측 리포트</h3><span class="badge" id="b4">대기</span></div>
+          <div class="api">POST /api/report</div>
+          <p class="cdesc">라운드별 여론 궤적, 참여도 상위 게시물, 입장이 가장 많이 바뀐 에이전트, 주입한 변수를 근거로 Report Agent가 예측을 씁니다.</p>
+          <ul class="plan" id="plan"></ul>
+          <button class="btn dark" id="btnReport" disabled style="width:100%;padding:11px">리포트 생성 →</button>
+        </div>
+
+        <div class="card dim" id="c5">
+          <div class="ch"><span class="no">05</span><h3>심층 인터랙션</h3><span class="badge" id="b5">대기</span></div>
+          <div class="api">POST /api/report_chat · /api/interview · /api/survey</div>
+          <div class="toolbar">
+            <button class="tool on" data-t="report">✦ Report Agent와 대화</button>
+            <span class="tool" data-t="agent">◯ <select id="agentSel"><option value="">세계 속 개인과 대화</option></select></span>
+            <button class="tool" data-t="survey">☰ 세계에 설문 보내기</button>
+          </div>
+          <div class="chatbox" id="chatPanel">
+            <div class="chathead"><div class="av" id="cAv">R</div><div><b id="cName">Report Agent · Chat</b><span id="cSub">시뮬레이션 세계 전체를 기억하는 리포트 에이전트</span></div></div>
+            <div class="chat" id="chat"></div>
+            <div class="chatin"><input id="chatIn" placeholder="질문을 입력하세요…"><button class="btn dark" id="chatSend">보내기</button></div>
+          </div>
+          <div id="surveyPanel" style="display:none">
+            <div class="inject"><input id="surveyQ" placeholder="모든 에이전트에게 같은 질문을 동시에 — 예) 내일 투표한다면 개편안에 찬성하나요?"><button class="btn dark" id="surveySend">전원에게 보내기</button></div>
+            <div class="dist" id="dist"></div>
+            <div class="clegend" id="distLbl"></div>
+            <div class="survey" id="survey"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="console">
+    <div class="cleft"><div class="chd"><span>System Dashboard</span><span id="simId"></span></div><div id="log"></div></div>
+    <div class="cright">
+      <div class="chd"><span>Inference · <span id="devName">RNGD</span></span><span id="modelName" style="text-transform:none"></span></div>
+      <div class="mgrid">
+        <div class="mv hot"><span>OUTPUT TOK/S</span><b id="mTps">0</b></div>
+        <div class="mv"><span>IN-FLIGHT</span><b id="mInf">0</b></div>
+        <div class="mv"><span>REQUESTS</span><b id="mReq">0</b></div>
+        <div class="mv"><span>LATENCY P50</span><b id="mLat">—</b></div>
+        <div class="mv"><span>POWER</span><b id="mW">—</b></div>
+        <div class="mv hot"><span>TOKENS / J</span><b id="mTpj">—</b></div>
+      </div>
+      <svg id="spark"></svg>
+      <div class="csub" id="mSub"></div>
+    </div>
+  </div>
+</section>
+
+<script>
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const fmt = (x, d=0) => x == null ? '—' : Number(x).toLocaleString('en-US', {maximumFractionDigits:d, minimumFractionDigits:d});
+const stanceKey = s => s > .25 ? 'sup' : s < -.25 ? 'opp' : 'neu';
+const stanceWord = s => s > .25 ? '찬성' : s < -.25 ? '반대' : '중립';
+const stanceColor = s => css('--' + stanceKey(s));
+const sgn = x => (x >= 0 ? '+' : '') + x.toFixed(2);
+const TYPE_COLOR = {Person:'#e0364d', Organization:'#ff7a2f', Group:'#8b5cf6', Media:'#e89a00', Policy:'#1f8a5b', Place:'#2c9fbf', Event:'#1f3f73', Citizen:'#1f3f73', Account:'#ff7a2f'};
+const TYPE_KO = {Person:'인물', Organization:'기관', Group:'집단', Media:'미디어', Policy:'정책', Place:'장소', Event:'사건', Citizen:'시민 에이전트', Account:'대표 계정'};
+const STEPS = ['대기','지식그래프 구축','환경 구성','시뮬레이션','예측 리포트','심층 인터랙션'];
+const EMPTY_DOC = '<div class="empty-pane" style="position:static;height:60vh">시뮬레이션이 끝나면 여기에 예측 리포트가 작성됩니다</div>';
+
+const S = {cfg:null, graph:null, agents:[], posts:new Map(), history:[], injections:[], round:0, rounds:6, running:false,
+           step:0, report:'', colorBy:'type', chat:{report:[], agent:{}}, tool:'report', aid:null, size:48, spark:[], counts:{post:0,reply:0,repost:0,like:0}};
+const live = () => S.agents.filter(Boolean);
+
+// ── shell: step / status / views ─────────────────────────────────────
+function setStep(n, status){
+  S.step = n; $('#stepNo').textContent = `Step ${n}/5`; $('#stepName').textContent = STEPS[n];
+  if(status) setStatus(status);
+}
+function undim(...ids){ ids.forEach(i => $('#c'+i).classList.remove('dim')); }
+function setStatus(s){ $('#stext').textContent = s; $('#sdot').className = 'sdot' + (s==='Running' ? ' run' : s==='Error' ? ' err' : ''); }
+function badge(i, state){ const b = $('#b'+i); b.className = 'badge' + (state==='run' ? ' run' : state==='done' ? ' done' : ''); b.textContent = {run:'진행 중', done:'완료', wait:'대기', ready:'준비됨'}[state]; }
+function showApp(){ $('#home').style.display='none'; $('#app').style.display='grid'; $('#seg').style.visibility='visible'; $('#btnNew').style.display=''; requestAnimationFrame(() => { resizeGraph(); drawChart(); }); }
+function showHome(){ $('#home').style.display=''; $('#app').style.display='none'; $('#seg').style.visibility='hidden'; $('#btnNew').style.display='none'; }
+$('#brand').onclick = () => { if(!S.running) showHome(); };
+$('#btnNew').onclick = () => { if(S.running) return alert('시뮬레이션이 실행 중입니다. 먼저 정지하세요.'); showHome(); };
+function setMode(m){ $$('#seg button').forEach(x => x.classList.toggle('on', x.dataset.m===m)); $('#app').className = 'mode-' + m; setTimeout(() => { resizeGraph(); drawChart(); }, 380); }
+$$('#seg button').forEach(b => b.onclick = () => setMode(b.dataset.m));
+function leftView(v){ $$('#ptabs button').forEach(b => b.classList.toggle('on', b.dataset.v===v)); $$('#left .view').forEach(e => e.classList.remove('on'));
+  $('#' + {graph:'graphView', spec:'specView', report:'reportView'}[v]).classList.add('on');
+  $('#ptitle').textContent = {graph:'Graph Relationship Visualization', spec:'Opinion Spectrum', report:'Prediction Report'}[v]; $('#btnFit').style.display = v==='graph' ? '' : 'none';
+  if(v==='graph') resizeGraph(); }
+$$('#ptabs button').forEach(b => b.onclick = () => leftView(b.dataset.v));
+
+function log(text, cls){ const el = $('#log'), d = document.createElement('div');
+  d.innerHTML = `<span class="t">${new Date().toLocaleTimeString('en-GB',{hour12:false})}.${String(Date.now()%1000).padStart(3,'0')}</span>` + (cls ? `<span class="${cls}">${esc(text)}</span>` : esc(text));
+  el.appendChild(d); while(el.children.length > 400) el.firstChild.remove(); el.scrollTop = el.scrollHeight; }
+async function api(path, body){ const r = await fetch(path, {method: body===undefined?'GET':'POST', headers:{'Content-Type':'application/json'}, body: body===undefined?undefined:JSON.stringify(body)});
+  if(!r.ok){ let m = r.statusText; try{ m = (await r.json()).detail || m }catch{} throw new Error(m) } return r.json(); }
+async function stream(path, body, onText){ const r = await fetch(path, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
+  if(!r.ok){ let m = r.statusText; try{ m = (await r.json()).detail || m }catch{} throw new Error(m) }
+  const rd = r.body.getReader(), dec = new TextDecoder(); let acc = '';
+  for(;;){ const {done, value} = await rd.read(); if(done) break; acc += dec.decode(value, {stream:true}); onText(acc); } return acc; }
+
+// ── home: swarm-in-a-mirror hero ─────────────────────────────────────
+(function boids(){
+  const cv = $('#boids'), ctx = cv.getContext('2d'); const N = 150; let W = 0, H, R;
+  const fish = Array.from({length:N}, (_, i) => ({x:.3+Math.random()*.4, y:.3+Math.random()*.4, vx:Math.random()-.5, vy:Math.random()-.5, c: i < 8 ? 2 : i % 5 === 0 ? 1 : 0}));
+  function size(){ const r = cv.getBoundingClientRect(); if(!r.width) return; const d = devicePixelRatio||1; cv.width = r.width*d; cv.height = r.height*d; W = r.width; H = r.height; R = Math.min(W,H)/2 - 14; ctx.setTransform(d,0,0,d,0,0); }
+  addEventListener('resize', size); const t0 = performance.now();
+  function step(now){
+    requestAnimationFrame(step);
+    if($('#home').style.display === 'none') return;
+    if(!W) { size(); if(!W) return; }
+    const cx = W/2, cy = H/2, t = (now - t0)/1000;
+    ctx.clearRect(0,0,W,H);
+    const g = ctx.createRadialGradient(cx-R*.3, cy-R*.35, R*.1, cx, cy, R); g.addColorStop(0,'#f6f8fb'); g.addColorStop(1,'#e3e9f2');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx,cy,R,0,7); ctx.fill();
+    ctx.lineWidth = 10; ctx.strokeStyle = '#cdd6e3'; ctx.stroke(); ctx.lineWidth = 1.5; ctx.strokeStyle = '#8fa3bf'; ctx.beginPath(); ctx.arc(cx,cy,R+6,0,7); ctx.stroke();
+    ctx.save(); ctx.globalAlpha = .45; ctx.strokeStyle = '#fff'; ctx.lineWidth = 14; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(cx,cy,R*.8,-2.6,-1.9); ctx.stroke(); ctx.restore();
+    const goal = {x: .5 + .2*Math.cos(t*.35), y: .5 + .16*Math.sin(t*.5)};
+    for(const f of fish){
+      let ax=0, ay=0, cx2=0, cy2=0, n=0, sx=0, sy=0, vx=0, vy=0;
+      for(const o of fish){ if(o===f) continue; const dx=o.x-f.x, dy=o.y-f.y, d2=dx*dx+dy*dy; if(d2 < .012){ n++; cx2+=o.x; cy2+=o.y; vx+=o.vx; vy+=o.vy; if(d2 < .0009){ sx-=dx; sy-=dy; } } }
+      if(n){ ax += (cx2/n-f.x)*.6 + (vx/n-f.vx)*.08; ay += (cy2/n-f.y)*.6 + (vy/n-f.vy)*.08; }
+      ax += sx*1.6 + (goal.x-f.x)*.25; ay += sy*1.6 + (goal.y-f.y)*.25;
+      const ddx = f.x-.5, ddy = f.y-.5, dd = Math.hypot(ddx,ddy); if(dd > .40){ ax -= ddx*2; ay -= ddy*2; }
+      f.vx += ax*.02; f.vy += ay*.02; const sp = Math.hypot(f.vx,f.vy), mx=.55, mn=.18; if(sp>mx){ f.vx*=mx/sp; f.vy*=mx/sp; } if(sp<mn){ f.vx*=mn/sp; f.vy*=mn/sp; }
+      f.x += f.vx*.006; f.y += f.vy*.006;
+      const px = cx + (f.x-.5)*2*R, py = cy + (f.y-.5)*2*R, a = Math.atan2(f.vy, f.vx);
+      ctx.save(); ctx.translate(px,py); ctx.rotate(a); ctx.fillStyle = f.c===2 ? '#ff4d1c' : f.c===1 ? '#2c6ecb' : '#1f3f73'; ctx.globalAlpha = f.c===2 ? 1 : .8;
+      const s = f.c===2 ? 1.35 : 1; ctx.beginPath(); ctx.moveTo(7*s,0); ctx.quadraticCurveTo(0,-3.2*s,-6*s,0); ctx.quadraticCurveTo(0,3.2*s,7*s,0); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(-5*s,0); ctx.lineTo(-9*s,-2.6*s); ctx.lineTo(-9*s,2.6*s); ctx.fill(); ctx.restore();
+    }
+  }
+  requestAnimationFrame(step);
+})();
+
+// home inputs
+$$('#sizes button').forEach(b => b.onclick = () => { $$('#sizes button').forEach(x => x.classList.toggle('on', x===b)); S.size = +b.dataset.n; });
+const drop = $('#drop');
+['dragover','dragenter'].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.add('over'); }));
+['dragleave','drop'].forEach(e => drop.addEventListener(e, () => drop.classList.remove('over')));
+drop.addEventListener('drop', async ev => { ev.preventDefault(); const f = ev.dataTransfer.files[0]; if(f) $('#seed').value = await f.text(); });
+function loadSample(txt){ const m = txt.match(/<!--\s*question:\s*([\s\S]*?)-->/); $('#seed').value = txt.replace(/<!--[\s\S]*?-->\s*/,''); if(m) $('#question').value = m[1].trim(); }
+
+$('#btnStart').onclick = async () => {
+  const seed = $('#seed').value.trim(), question = $('#question').value.trim();
+  if(!seed || !question) return alert('현실 시드와 예측 질문을 모두 입력하세요');
+  resetWorld(); showApp(); leftView('graph'); setMode('dual');
+  setStep(1, 'Running'); badge(1,'run'); $('#gEmpty').style.display='flex';
+  log('> 엔진 시작 — 현실 시드에서 지식그래프 추출', 'ok');
+  try{ S.graph = await api('/api/graph', {seed, question}); renderGraphCard(); rebuildGraph(); badge(1,'done'); setTimeout(fitGraph, 1400); }
+  catch(e){ log('그래프 추출 실패: ' + e.message, 'w'); setStatus('Error'); badge(1,'wait'); return; }
+  await buildAgents();
+};
+async function buildAgents(){
+  setStep(2, 'Running'); badge(2,'run'); undim(2); log(`> 환경 구성 — 페르소나 ${S.size}명 생성 (6명 × ${Math.ceil(S.size/6)} 요청 동시)`, 'ok');
+  try{ const r = await api('/api/agents', {n:S.size}); r.agents.forEach(addAgent); rebuildGraph(); renderPersonas(); badge(2,'done'); setTimeout(fitGraph, 1400); }
+  catch(e){ log('에이전트 생성 실패: ' + e.message, 'w'); setStatus('Error'); return; }
+  setStep(2, 'Ready'); undim(3); badge(3,'ready'); $('#btnSim').disabled = false;
+  log('✓ 환경 구성 완료 — 시뮬레이션을 시작할 수 있습니다', 'ok');
+}
+function resetWorld(){
+  S.agents = []; S.posts.clear(); S.history = []; S.injections = []; S.round = 0; S.report = ''; S.chat = {report:[], agent:{}}; S.counts = {post:0,reply:0,repost:0,like:0};
+  S.colorBy = 'type'; $$('.legend .lt button').forEach(b => b.classList.toggle('on', b.dataset.c==='type'));
+  gState.byId = new Map(); gState.nodes = []; gState.acts = []; gLinks.selectAll('*').remove(); gNodes.selectAll('*').remove(); gLabels.selectAll('*').remove(); gActs.selectAll('*').remove();
+  $('#feed').innerHTML = ''; $('#personas').innerHTML = ''; $('#injlist').innerHTML = ''; $('#plan').innerHTML = ''; $('#chat').innerHTML = ''; $('#survey').innerHTML = ''; $('#dist').innerHTML = ''; $('#distLbl').innerHTML = '';
+  $('#doc').innerHTML = EMPTY_DOC; $('#pcount').textContent = '';
+  ['t1e','t1r','t1t','t2a','t2o','t2f'].forEach(i => $('#'+i).textContent = '–'); $('#sum1').style.display='none';
+  for(let i=1;i<=5;i++) badge(i,'wait'); ['c2','c3','c4','c5'].forEach(i => $('#'+i).classList.add('dim'));
+  $('#btnSim').disabled = true; $('#btnSim').textContent = '시뮬레이션 시작 →'; $('#btnReport').disabled = true; $('#btnReport').textContent = '리포트 생성 →';
+  updateCounts(); drawChart(); updateProgress();
+  $('#agentSel').innerHTML = '<option value="">세계 속 개인과 대화</option>'; $('#detail').classList.remove('on');
+}
+
+// ── card 01/02 renderers ─────────────────────────────────────────────
+function renderGraphCard(){
+  const g = S.graph; $('#t1e').textContent = g.entities.length; $('#t1r').textContent = g.relations.length;
+  $('#t1t').textContent = new Set(g.entities.map(e => e.type)).size;
+  if(g.summary){ $('#sum1').style.display=''; $('#sum1t').textContent = g.summary; }
+}
+function addAgent(a){
+  if(S.agents[a.id]){ Object.assign(S.agents[a.id], a); return; }
+  S.agents[a.id] = a; $('#t2a').textContent = live().length;
+}
+function personaHTML(a){
+  return `<div class="ph"><b>${esc(a.name)}</b><span class="hd">@${esc(a.handle)}</span><span class="pill ${stanceKey(a.stance)}">${stanceWord(a.stance)}</span></div>
+    <span class="graychip">${esc(a.occupation)}</span>${a.entity ? `<span class="graychip" style="background:var(--accent-soft);color:var(--accent)">대표 · ${esc(a.entity)}</span>` : ''}
+    <div class="bio">${esc(a.bio)}</div>${(a.tags||[]).map(t => `<span class="tagchip">${esc(t)}</span>`).join('')}`;
+}
+function personaCard(a){ const d = document.createElement('div'); d.className = 'pcard'; d.id = 'pc' + a.id; d.innerHTML = personaHTML(a); d.onclick = () => focusAgent(a.id); return d; }
+function renderPersonas(){
+  const box = $('#personas'); box.innerHTML = ''; const list = live();
+  for(const a of list) box.appendChild(personaCard(a));
+  $('#pcount').textContent = list.length + '명';
+  $('#t2a').textContent = list.length; $('#t2o').textContent = list.filter(a => a.entity).length;
+  $('#t2f').textContent = list.reduce((s,a) => s + (a.follows||[]).length, 0);
+  $('#agentSel').innerHTML = '<option value="">세계 속 개인과 대화</option>' + list.map(a => `<option value="${a.id}">${esc(a.name)} @${esc(a.handle)}</option>`).join('');
+}
+$('#rounds').oninput = () => { S.rounds = +$('#rounds').value || 1; $('#simHours').textContent = S.rounds*2 + ' 시간'; $('#rTot').textContent = S.rounds; };
+
+// ── knowledge graph (d3 force) ───────────────────────────────────────
+const gState = {nodes:[], byId:new Map(), links:[], acts:[], sim:null, zoom:null, w:0, h:0};
+const svg = d3.select('#gsvg');
+const root = svg.append('g');
+const gLinks = root.append('g'), gActs = root.append('g'), gNodes = root.append('g'), gLabels = root.append('g');
+gState.zoom = d3.zoom().scaleExtent([.2, 4]).on('zoom', e => root.attr('transform', e.transform));
+svg.call(gState.zoom).on('dblclick.zoom', null);
+svg.on('click', e => { if(e.target === svg.node()) $('#detail').classList.remove('on'); });
+function resizeGraph(){ const r = $('#gsvg').getBoundingClientRect(); if(!r.width) return; gState.w = r.width; gState.h = r.height;
+  if(gState.sim) gState.sim.force('x', d3.forceX(r.width/2).strength(.04)).force('y', d3.forceY(r.height/2).strength(.06)).alpha(.12).restart(); }
+function nodeColor(n){
+  if(n.kind === 'agent'){ const a = S.agents[n.aid]; if(!a) return '#999'; if(S.colorBy === 'stance') return stanceColor(a.stance); return a.entity ? TYPE_COLOR.Account : TYPE_COLOR.Citizen; }
+  return TYPE_COLOR[n.type] || '#777';
+}
+function rebuildGraph(){
+  if(!S.graph) return; $('#gEmpty').style.display = 'none'; resizeGraph();
+  const keep = gState.byId, nodes = [], links = [];
+  const W = gState.w || 800, H = gState.h || 600;
+  const nameToE = new Map();
+  const get = (id, near) => { let n = keep.get(id); if(!n){ n = {x:(near?near.x:W/2) + (Math.random()-.5)*(near?30:220), y:(near?near.y:H/2) + (Math.random()-.5)*(near?30:220)}; } return n; };
+  for(const e of S.graph.entities){ const n = get('e:'+e.id); Object.assign(n, {id:'e:'+e.id, kind:'entity', type:e.type, name:e.name, data:e, r:9}); nodes.push(n); nameToE.set(e.name, n); }
+  for(const r of S.graph.relations) links.push({source:'e:'+r.source, target:'e:'+r.target, kind:'rel', label:r.label});
+  for(const a of live()){
+    const host = a.entity ? nameToE.get(a.entity) : null;
+    const n = get('a:'+a.id, host); Object.assign(n, {id:'a:'+a.id, kind:'agent', aid:a.id, name:a.name, r: 3.2 + a.influence*1.1}); nodes.push(n);
+    if(host) links.push({source:n.id, target:host.id, kind:'rep', label:'대표'});
+    for(const f of (a.follows||[])) if(f !== a.id && S.agents[f]) links.push({source:n.id, target:'a:'+f, kind:'follow'});
+  }
+  gState.nodes = nodes; gState.byId = new Map(nodes.map(n => [n.id, n])); gState.links = links;
+  const key = d => (d.source.id||d.source) + '>' + (d.target.id||d.target) + d.kind;
+  const L = gLinks.selectAll('line').data(links, key);
+  L.exit().remove();
+  L.enter().append('line')
+    .attr('stroke', d => d.kind==='rel' ? '#b9b9b6' : d.kind==='rep' ? '#ffb59c' : '#e6e6e3')
+    .attr('stroke-width', d => d.kind==='rel' ? 1.1 : .7).attr('stroke-opacity', d => d.kind==='follow' ? .6 : .95)
+    .style('cursor', d => d.kind==='rel' ? 'pointer' : 'default')
+    .on('click', (e, d) => { e.stopPropagation(); if(d.kind==='rel') showRel(d); });
+  const N = gNodes.selectAll('circle').data(nodes, d => d.id);
+  N.exit().remove();
+  N.enter().append('circle').attr('r', 0).attr('stroke', '#fff').attr('stroke-width', 1.5).style('cursor','pointer')
+    .on('click', (e, d) => { e.stopPropagation(); showNode(d); })
+    .on('mouseenter', (e, d) => hoverLabel(d, true)).on('mouseleave', (e, d) => hoverLabel(d, false))
+    .call(d3.drag().on('start', (e,d) => { if(!e.active) gState.sim.alphaTarget(.2).restart(); d.fx=d.x; d.fy=d.y; })
+                    .on('drag', (e,d) => { d.fx=e.x; d.fy=e.y; }).on('end', (e,d) => { if(!e.active) gState.sim.alphaTarget(0); d.fx=null; d.fy=null; }))
+    .transition().duration(500).attr('r', d => d.r);
+  gNodes.selectAll('circle').attr('fill', nodeColor);
+  const lab = nodes.filter(n => n.kind==='entity' || (n.kind==='agent' && S.agents[n.aid].influence >= 4 && !S.agents[n.aid].entity));
+  const T = gLabels.selectAll('text.lb').data(lab, d => d.id);
+  T.exit().remove();
+  T.enter().append('text').attr('class','lb').attr('text-anchor','middle').attr('font-size', d => d.kind==='entity' ? 11.5 : 10).attr('font-weight', d => d.kind==='entity' ? 700 : 500)
+    .attr('fill', d => d.kind==='entity' ? '#222' : '#777').attr('paint-order','stroke').attr('stroke','#fcfcfb').attr('stroke-width',3).style('pointer-events','none').text(d => d.name);
+  if(!gState.sim) gState.sim = d3.forceSimulation().on('tick', tick);
+  gState.sim.nodes(nodes)
+    .force('link', d3.forceLink(links).id(d => d.id).distance(d => d.kind==='rel' ? 95 : d.kind==='rep' ? 26 : 70).strength(d => d.kind==='follow' ? .02 : d.kind==='rep' ? .9 : .5))
+    .force('charge', d3.forceManyBody().strength(d => d.kind==='entity' ? -320 : -38))
+    .force('collide', d3.forceCollide(d => d.kind==='entity' ? Math.max(22, d.name.length * 6.2) : d.r + 3).strength(.9))
+    .force('x', d3.forceX(W/2).strength(.04)).force('y', d3.forceY(H/2).strength(.06))
+    .alpha(.8).restart();
+  graphStats(); renderLegend();
+}
+function graphStats(){ $('#gstats').innerHTML = `NODES ${gState.nodes.length} · EDGES ${gState.links.length}` + (live().length ? `<br>AGENTS ${live().length} · INTERACTIONS ${gState.acts.length}` : ''); }
+function tick(){
+  gLinks.selectAll('line').attr('x1', d => d.source.x).attr('y1', d => d.source.y).attr('x2', d => d.target.x).attr('y2', d => d.target.y);
+  gNodes.selectAll('circle').attr('cx', d => d.x).attr('cy', d => d.y);
+  gLabels.selectAll('text').attr('x', d => d.x).attr('y', d => d.y - d.r - 5);
+  drawActs();
+}
+function drawActs(){
+  const now = performance.now();
+  const A = gActs.selectAll('path').data(gState.acts, d => d.k);
+  A.exit().remove();
+  A.enter().append('path').attr('fill','none').attr('stroke', d => d.color).attr('stroke-width', 1.5).style('pointer-events','none').merge(A)
+    .attr('d', d => { const a = gState.byId.get(d.from), b = gState.byId.get(d.to); if(!a || !b || a.x == null) return '';
+      const mx = (a.x+b.x)/2, my = (a.y+b.y)/2, dx = b.x-a.x, dy = b.y-a.y; return `M${a.x},${a.y}Q${mx - dy*.18},${my + dx*.18} ${b.x},${b.y}`; })
+    .attr('stroke-opacity', d => Math.max(.14, 1 - (now - d.t)/2500));
+}
+function fitGraph(){
+  if(!gState.nodes.length || !gState.w) return; const xs = gState.nodes.map(n => n.x), ys = gState.nodes.map(n => n.y);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const W = gState.w, H = gState.h, k = Math.max(.3, Math.min(1.8, .86 / Math.max((x1-x0+1)/W, (y1-y0+1)/(H-110))));
+  svg.transition().duration(700).call(gState.zoom.transform, d3.zoomIdentity.translate(W/2, H/2 + 10).scale(k).translate(-(x0+x1)/2, -(y0+y1)/2));
+}
+$('#btnFit').onclick = fitGraph;
+setInterval(() => { if(gState.acts.length && $('#graphView').classList.contains('on') && gState.sim && gState.sim.alpha() < .01) drawActs(); }, 150);
+function hoverLabel(d, on){ if(d.kind!=='agent') return; const t = gLabels.selectAll('text.hover').data(on ? [d] : []);
+  t.exit().remove(); t.enter().append('text').attr('class','hover').attr('text-anchor','middle').attr('font-size',11).attr('font-weight',700).attr('fill','#111')
+    .attr('paint-order','stroke').attr('stroke','#fff').attr('stroke-width',3).style('pointer-events','none').merge(t).attr('x', d.x).attr('y', d.y - d.r - 6).text(`${d.name} · ${S.agents[d.aid].occupation}`); }
+function pulseNode(aid, color){
+  const n = gState.byId.get('a:'+aid); if(!n || n.x == null || !$('#graphView').classList.contains('on')) return;
+  gActs.append('circle').attr('cx', n.x).attr('cy', n.y).attr('r', n.r).attr('fill','none').attr('stroke', color).attr('stroke-width', 2).style('pointer-events','none')
+    .transition().duration(1100).attr('r', n.r + 14).attr('stroke-opacity', 0).remove();
+}
+function renderLegend(){
+  let items;
+  if(S.colorBy === 'stance') items = [['찬성', css('--sup')], ['중립', css('--neu')], ['반대', css('--opp')]];
+  else { const types = [...new Set(S.graph ? S.graph.entities.map(e => e.type) : [])]; items = types.map(t => [TYPE_KO[t]||t, TYPE_COLOR[t]||'#777']);
+    if(live().length) items.push([TYPE_KO.Citizen, TYPE_COLOR.Citizen]); }
+  $('#legendItems').innerHTML = items.map(([k,c]) => `<span><i style="background:${c}"></i>${esc(k)}</span>`).join('') +
+    (gState.acts.length ? `<span><i style="background:${css('--accent')};border-radius:1px;height:2px;vertical-align:3px"></i>상호작용</span>` : '');
+}
+function setColorBy(c){ S.colorBy = c; $$('.legend .lt button').forEach(x => x.classList.toggle('on', x.dataset.c===c)); gNodes.selectAll('circle').attr('fill', nodeColor); renderLegend(); }
+$$('.legend .lt button').forEach(b => b.onclick = () => setColorBy(b.dataset.c));
+
+// details panel
+function showNode(n){
+  const p = $('#detail'); p.classList.add('on'); p.dataset.aid = '';
+  if(n.kind === 'entity'){
+    const e = n.data, rels = S.graph.relations.filter(r => r.source===e.id || r.target===e.id);
+    const nm = id => (S.graph.entities.find(x => x.id===id)||{}).name;
+    $('#dTitle').textContent = 'Node Details'; $('#dBadge').innerHTML = `<span class="pill" style="background:${TYPE_COLOR[e.type]||'#777'}">${esc(TYPE_KO[e.type]||e.type)}</span>`;
+    const reps = live().filter(a => a.entity === e.name);
+    $('#dBody').innerHTML = `<dl class="kv"><dt>Name</dt><dd><b>${esc(e.name)}</b></dd><dt>ID</dt><dd class="mono">${esc(e.id)}</dd><dt>Type</dt><dd>${esc(e.type)}</dd>${e.stance_hint?`<dt>Hint</dt><dd>${esc(e.stance_hint)}</dd>`:''}</dl>
+      <h5>Summary</h5><div class="sum">${esc(e.summary||'')}</div>
+      <h5>Relations (${rels.length})</h5>${rels.map(r => `<div class="mini-post">${esc(nm(r.source))} → <b>${esc(r.label)}</b> → ${esc(nm(r.target))}</div>`).join('')}
+      ${reps.length ? `<h5>대표 계정</h5>${reps.map(a => `<button class="btn" style="margin:0 6px 6px 0" onclick="focusAgent(${a.id})">@${esc(a.handle)}</button>`).join('')}` : ''}`;
+  } else showAgentDetail(n.aid);
+}
+function showAgentDetail(id){
+  const a = S.agents[id]; if(!a) return; const p = $('#detail'); p.classList.add('on'); p.dataset.aid = id;
+  $('#dTitle').textContent = a.name; $('#dBadge').innerHTML = `<span class="pill ${stanceKey(a.stance)}">${stanceWord(a.stance)} ${sgn(a.stance)}</span>`;
+  const mine = [...S.posts.values()].filter(q => q.author===id && q.kind!=='repost').slice(-4).reverse();
+  $('#dBody').innerHTML = `<dl class="kv"><dt>Handle</dt><dd class="mono">@${esc(a.handle)}</dd><dt>Profile</dt><dd>${a.age}세 · ${esc(a.occupation)}</dd>${a.entity?`<dt>대표</dt><dd>${esc(a.entity)}</dd>`:''}
+    <dt>영향력</dt><dd class="mono">${a.influence.toFixed(1)}</dd><dt>활동성</dt><dd class="mono">${a.activity.toFixed(2)}</dd><dt>설득 수용</dt><dd class="mono">${(a.openness ?? .5).toFixed(2)}</dd>
+    <dt>입장</dt><dd class="mono">${sgn(a.stance0)} → <b style="color:${stanceColor(a.stance)}">${sgn(a.stance)}</b></dd></dl>
+    <div class="sum">${esc(a.bio)}</div><div style="margin-top:8px">${(a.tags||[]).map(t => `<span class="tagchip">${esc(t)}</span>`).join('')}</div>
+    ${mine.length ? `<h5>최근 게시물</h5>${mine.map(q => `<div class="mini-post">${esc(q.content)}</div>`).join('')}` : ''}
+    <button class="btn dark" style="width:100%;margin-top:12px" onclick="interview(${id})">이 에이전트 인터뷰하기 →</button>`;
+}
+function showRel(d){
+  const p = $('#detail'); p.classList.add('on'); p.dataset.aid = ''; $('#dTitle').textContent = 'Relationship'; $('#dBadge').innerHTML = '';
+  $('#dBody').innerHTML = `<div class="sumbox" style="margin-bottom:12px">${esc(d.source.name)} → <b>${esc(d.label)}</b> → ${esc(d.target.name)}</div>
+    <dl class="kv"><dt>Label</dt><dd>${esc(d.label)}</dd><dt>Source</dt><dd>${esc(d.source.name)} <span class="mono" style="color:var(--muted)">${esc(d.source.id)}</span></dd><dt>Target</dt><dd>${esc(d.target.name)} <span class="mono" style="color:var(--muted)">${esc(d.target.id)}</span></dd></dl>`;
+}
+$('#dClose').onclick = () => $('#detail').classList.remove('on');
+function focusAgent(id){
+  if($('#app').classList.contains('mode-work')) setMode('dual');
+  leftView('graph'); showAgentDetail(id); pulseNode(id, css('--accent'));
+  const n = gState.byId.get('a:'+id); if(n && gState.w){ const k = Math.max(d3.zoomTransform(svg.node()).k, 1.4);
+    svg.transition().duration(500).call(gState.zoom.transform, d3.zoomIdentity.translate(gState.w/2 - 120, gState.h/2).scale(k).translate(-n.x, -n.y)); }
+}
+window.focusAgent = focusAgent;
+
+// ── opinion spectrum canvas ──────────────────────────────────────────
+const sc = $('#spec'), sctx = sc.getContext('2d'); const specLinks = [], specPulse = new Map();
+function hash(i){ const x = Math.sin(i*12.9898)*43758.5453; return x - Math.floor(x); }
+function specFrame(now){
+  requestAnimationFrame(specFrame);
+  if(!$('#specView').classList.contains('on') || $('#app').style.display === 'none') return;
+  const d = devicePixelRatio||1, W = sc.clientWidth, H = sc.clientHeight; if(!W) return; if(sc.width !== W*d || sc.height !== H*d){ sc.width = W*d; sc.height = H*d; }
+  sctx.setTransform(d,0,0,d,0,0); sctx.clearRect(0,0,W,H);
+  const top = 80, bot = H - 50, l = 50, r = W - 50;
+  const g = sctx.createLinearGradient(l,0,r,0); g.addColorStop(0,'rgba(224,54,77,.08)'); g.addColorStop(.5,'rgba(0,0,0,0)'); g.addColorStop(1,'rgba(31,138,91,.08)');
+  sctx.fillStyle = g; sctx.fillRect(l, top, r-l, bot-top);
+  sctx.strokeStyle = '#d6d6d3'; sctx.setLineDash([3,5]); for(const x of [-1,-.25,.25,1]){ const px = l + (x+1)/2*(r-l); sctx.beginPath(); sctx.moveTo(px, top); sctx.lineTo(px, bot); sctx.stroke(); } sctx.setLineDash([]);
+  sctx.fillStyle = '#8a8a8a'; sctx.font = '500 11px "JetBrains Mono"'; sctx.textAlign = 'left'; sctx.fillText('← OPPOSE  반대', l, bot + 26); sctx.textAlign = 'right'; sctx.fillText('찬성  SUPPORT →', r, bot + 26); sctx.textAlign = 'center'; sctx.fillText('NEUTRAL', (l+r)/2, bot + 26);
+  const list = live();
+  if(!list.length){ sctx.fillStyle='#b8b8b8'; sctx.fillText('에이전트가 생성되면 입장 스펙트럼이 나타납니다', W/2, H/2); return; }
+  const pos = new Map();
+  for(const a of list){ const tx = l + (a.stance+1)/2*(r-l), ty = top + 16 + hash(a.id+1)*(bot-top-32);
+    if(a._x == null){ a._x = tx; a._y = ty; } a._x += (tx-a._x)*.06; a._y += (ty-a._y)*.06; pos.set(a.id, [a._x, a._y]); }
+  while(specLinks.length && now - specLinks[0].t > 2400) specLinks.shift();
+  for(const k of specLinks){ const a = pos.get(k.from), b = pos.get(k.to); if(!a||!b) continue; sctx.globalAlpha = .75*(1-(now-k.t)/2400); sctx.strokeStyle = k.color; sctx.lineWidth = 1.4;
+    sctx.beginPath(); sctx.moveTo(...a); sctx.quadraticCurveTo((a[0]+b[0])/2, Math.min(a[1],b[1]) - 36, ...b); sctx.stroke(); }
+  sctx.globalAlpha = 1;
+  for(const a of list){ const [x,y] = pos.get(a.id), rr = 3 + a.influence*1.5; const p = specPulse.get(a.id);
+    if(p && now - p.t < 1200){ sctx.strokeStyle = p.color; sctx.globalAlpha = 1-(now-p.t)/1200; sctx.lineWidth = 2; sctx.beginPath(); sctx.arc(x,y,rr+3+(now-p.t)/45,0,7); sctx.stroke(); sctx.globalAlpha = 1; }
+    sctx.fillStyle = stanceColor(a.stance); sctx.beginPath(); if(a.entity) sctx.rect(x-rr,y-rr,2*rr,2*rr); else sctx.arc(x,y,rr,0,7); sctx.fill();
+    sctx.strokeStyle = '#fff'; sctx.lineWidth = 1.2; sctx.stroke();
+    if(a.entity || a.influence >= 4){ sctx.fillStyle = '#555'; sctx.font = '500 10.5px "Noto Sans KR"'; sctx.textAlign = 'center'; sctx.fillText(a.entity || a.name, x, y - rr - 5); } }
+  const h = S.history[S.history.length-1];
+  if(h){ sctx.textAlign = 'left'; sctx.font = '700 12px "JetBrains Mono"'; sctx.fillStyle = '#111'; sctx.fillText(`R${h.round}  ·  찬성 ${(h.support*100).toFixed(0)}%  ·  중립 ${(h.neutral*100).toFixed(0)}%  ·  반대 ${(h.oppose*100).toFixed(0)}%  ·  평균 ${sgn(h.mean)}`, l, top - 14); }
+}
+requestAnimationFrame(specFrame);
+sc.addEventListener('click', ev => { const r = sc.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top; let best = null, bd = 300;
+  for(const a of live()){ const d = (a._x-x)**2 + (a._y-y)**2; if(d < bd){ bd = d; best = a; } } if(best) interview(best.id); });
+
+// ── card 03: simulation ──────────────────────────────────────────────
+$('#btnSim').onclick = async () => {
+  const base = S.round, add = +$('#rounds').value || 6;
+  try{ await api('/api/simulate', {rounds:S.rounds, concurrency:+$('#conc').value || 32}); }
+  catch(e){ return log('시작 실패: ' + e.message, 'w'); }
+  S.rounds = base + add; S.running = true; $('#btnSim').disabled = true; $('#btnStop').disabled = false; $('#btnReport').disabled = true; updateProgress();
+  setStep(3, 'Running'); badge(3,'run'); undim(3); setColorBy('stance');
+  if(!$('#simId').textContent) $('#simId').textContent = 'sim_' + Date.now().toString(16).slice(-10);
+  log(`> 시뮬레이션 시작 — 에이전트 ${live().length}명 × ${+$('#rounds').value} 라운드, 동시 요청 상한 ${$('#conc').value}`, 'ok');
+  $('#c3').scrollIntoView({behavior:'smooth', block:'start'});
+};
+$('#btnStop').onclick = () => { api('/api/stop', {}); log('정지 요청 — 진행 중인 요청이 끝나면 멈춥니다', 'w'); };
+$('#btnInject').onclick = async () => { const text = $('#inject').value.trim(); if(!text) return;
+  try{ const r = await api('/api/inject', {text}); S.injections.push({round:r.round, text}); renderInjections(); $('#inject').value = ''; } catch(e){ log('주입 실패: ' + e.message, 'w'); } };
+$('#inject').addEventListener('keydown', e => { if(e.key==='Enter' && !e.isComposing) $('#btnInject').click(); });
+function renderInjections(){ $('#injlist').innerHTML = S.injections.map(i => `<li>⚡ R${i.round} · ${esc(i.text)}</li>`).join(''); }
+function updateProgress(){ $('#rLbl').textContent = 'R' + S.round; $('#rTot').textContent = Math.max(S.rounds, S.round); $('#rBar').style.width = Math.min(100, S.round / Math.max(1, S.rounds, S.round) * 100) + '%'; }
+function updateCounts(){ $('#t3p').textContent = S.counts.post; $('#t3r').textContent = S.counts.reply; $('#t3s').textContent = S.counts.repost; $('#t3l').textContent = S.counts.like; $('#feedCount').textContent = S.posts.size ? S.posts.size + '개' : ''; }
+const ACT_COLOR = {post:'#ff4d1c', reply:'#2c6ecb', repost:'#1f8a5b', like:'#e0368f', news:'#e89a00'};
+function postHTML(p){
+  const a = p.author >= 0 ? S.agents[p.author] : null, par = p.parent != null ? S.posts.get(p.parent) : null;
+  const ty = a ? (p.kind==='reply' ? 'REPLY' : p.kind==='repost' ? 'REPOST' : (a.entity ? TYPE_KO.Account : esc(a.occupation))) : 'BREAKING · 신의 시점';
+  const who = a ? `Agent ${a.id} @${esc(a.handle)}` : 'GOD\'S EYE';
+  const ref = par && p.kind !== 'post' ? `<div class="ref">${p.kind==='repost'?'⟲':'↪'} ${par.author>=0 && S.agents[par.author] ? '@'+esc(S.agents[par.author].handle)+' · ' : ''}${esc(par.content.slice(0,90))}</div>` : '';
+  return `<div class="rail"></div><div class="box"><div class="ph"><span class="ty">${ty}</span>${a?`<b style="font-size:12.5px;white-space:nowrap">${esc(a.name)}</b>`:''}<span class="who" ${a?`onclick="focusAgent(${a.id})"`:''}>${who}</span></div>
+    ${p.kind==='repost' ? '' : `<div class="tx">${esc(p.content)}</div>`}${ref}<div class="meta"><span>#${p.id}</span><span>R${p.round}</span><span id="pm${p.id}">♥ ${p.likes} · ⟲ ${p.reposts} · ↩ ${p.replies}</span></div></div>`;
+}
+function addPost(p){
+  S.posts.set(p.id, p); if(p.kind in S.counts) S.counts[p.kind]++;
+  const d = document.createElement('div'); d.className = 'post' + (p.kind==='news' ? ' news' : ''); d.style.setProperty('--c', p.author >= 0 ? stanceColor(p.stance) : css('--news'));
+  d.innerHTML = postHTML(p); const f = $('#feed'); f.prepend(d); while(f.children.length > 220) f.lastChild.remove();
+  updateCounts();
+}
+function bumpCounts(p){ S.posts.set(p.id, p); const el = document.getElementById('pm'+p.id); if(el) el.textContent = `♥ ${p.likes} · ⟲ ${p.reposts} · ↩ ${p.replies}`; }
+function onAction(e){
+  const color = ACT_COLOR[e.action] || '#999';
+  if(e.agent >= 0 && S.agents[e.agent]){ const a = S.agents[e.agent]; a.stance = e.stance; pulseNode(e.agent, color); specPulse.set(e.agent, {t:performance.now(), color});
+    const n = gState.byId.get('a:'+e.agent); if(n) gNodes.selectAll('circle').filter(d => d===n).attr('fill', nodeColor(n));
+    const pc = $('#pc'+e.agent); if(pc){ const pl = pc.querySelector('.pill'); pl.className = 'pill ' + stanceKey(a.stance); pl.textContent = stanceWord(a.stance); }
+    if($('#detail').classList.contains('on') && $('#detail').dataset.aid === String(e.agent)) showAgentDetail(e.agent); }
+  if(e.action === 'like') S.counts.like++;
+  if(e.post) addPost(e.post);
+  let to = null;
+  if(e.target){ bumpCounts(e.target); to = e.target.author; }
+  else if(e.post && e.post.parent != null){ const par = S.posts.get(e.post.parent); if(par){ par.replies++; bumpCounts(par); to = par.author; } }
+  if(to != null && to >= 0 && e.agent >= 0 && to !== e.agent){
+    gState.acts.push({k: e.agent + '>' + to + ':' + performance.now(), from:'a:'+e.agent, to:'a:'+to, t:performance.now(), color});
+    if(gState.acts.length > 600) gState.acts.splice(0, gState.acts.length - 600);
+    specLinks.push({from:e.agent, to, t:performance.now(), color}); drawActs();
+    if(gState.acts.length % 10 === 1){ graphStats(); renderLegend(); }
+  }
+  updateCounts();
+}
+function drawChart(){
+  const el = $('#chart'), W = el.clientWidth, H = el.clientHeight, hs = S.history; if(!W) return;
+  if(!hs.length){ el.innerHTML = `<text x="${W/2}" y="${H/2}" fill="#b8b8b8" font-size="11.5" font-family="JetBrains Mono" text-anchor="middle">라운드가 끝날 때마다 분포가 쌓입니다</text>`; return; }
+  const n = Math.max(2, hs.length), X = i => 34 + i/(n-1)*(W-44), Y = v => 6 + (1-v)*(H-28);
+  const band = (lo, hi, col) => `<polygon points="${hs.map((h,i)=>`${X(i)},${Y(hi(h))}`).concat(hs.map((h,i)=>`${X(i)},${Y(lo(h))}`).reverse()).join(' ')}" fill="${col}"/>`;
+  const o = h => h.oppose, on = h => h.oppose + h.neutral;
+  let s = band(() => 0, o, css('--opp')) + band(o, on, '#cfcfcc') + band(on, () => 1, css('--sup'));
+  s += `<polyline points="${hs.map((h,i)=>`${X(i)},${Y((h.mean+1)/2)}`).join(' ')}" fill="none" stroke="#111" stroke-width="2"/>`;
+  s += hs.map((h,i)=>`<circle cx="${X(i)}" cy="${Y((h.mean+1)/2)}" r="2.6" fill="#111"/><text x="${X(i)}" y="${H-6}" fill="#8a8a8a" font-size="10" font-family="JetBrains Mono" text-anchor="middle">R${h.round}</text>`).join('');
+  for(const inj of S.injections){ const i = hs.findIndex(h => h.round === inj.round); if(i >= 0) s += `<line x1="${X(i)}" x2="${X(i)}" y1="${Y(1)}" y2="${Y(0)}" stroke="#e89a00" stroke-width="1.6" stroke-dasharray="3 3"/><text x="${X(i)+4}" y="${Y(1)+12}" fill="#e89a00" font-size="11">⚡</text>`; }
+  s += `<text x="0" y="${Y(1)+4}" fill="#b8b8b8" font-size="9.5" font-family="JetBrains Mono">100%</text><text x="8" y="${Y(0)}" fill="#b8b8b8" font-size="9.5" font-family="JetBrains Mono">0%</text>`;
+  el.innerHTML = s; const l = hs[hs.length-1];
+  $('#chartLbl').textContent = `찬성 ${(l.support*100).toFixed(0)}% · 중립 ${(l.neutral*100).toFixed(0)}% · 반대 ${(l.oppose*100).toFixed(0)}%`;
+}
+
+// ── card 04: report ──────────────────────────────────────────────────
+function parseReport(t){
+  const R = {title:'', subtitle:'', sections:[]}; let cur = null;
+  for(const raw of t.split('\n')){ const l = raw.trimEnd();
+    if(/^# /.test(l) && !R.title){ R.title = l.slice(2).trim(); continue; }
+    if(/^## /.test(l)){ const h = l.slice(3).trim(), m = h.match(/^(\d{1,2})[.)]?\s+(.*)$/); cur = {no: m ? m[1].padStart(2,'0') : String(R.sections.length+1).padStart(2,'0'), title: m ? m[2] : h, lines:[]}; R.sections.push(cur); continue; }
+    if(!cur){ if(/^>\s?/.test(l) && !R.subtitle) R.subtitle = l.replace(/^>\s?/,''); continue; }
+    cur.lines.push(l);
+  }
+  return R;
+}
+function inline(s){ return esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/`([^`]+)`/g,'<span class="mono">$1</span>'); }
+function blocks(lines){
+  let out = '', list = false;
+  for(const l of lines){
+    if(/^\s*[-*] /.test(l)){ if(!list){ out += '<ul>'; list = true; } out += '<li>' + inline(l.replace(/^\s*[-*] /,'')) + '</li>'; continue; }
+    if(list){ out += '</ul>'; list = false; }
+    if(/^###\s/.test(l)) out += '<h3>' + inline(l.replace(/^###\s/,'')) + '</h3>';
+    else if(/^>\s?/.test(l)) out += '<blockquote>' + inline(l.replace(/^>\s?/,'')) + '</blockquote>';
+    else if(/^\s*(---+|\*\*\*)\s*$/.test(l) || /^\s*\|/.test(l)) continue;
+    else if(l.trim()) out += '<p>' + inline(l) + '</p>';
+  }
+  return out + (list ? '</ul>' : '');
+}
+function renderReport(t, streaming){
+  const R = parseReport(t), id = 'report_' + ($('#simId').textContent.replace('sim_','') || 'local');
+  $('#doc').innerHTML = `<div class="rlabel"><b>PREDICTION REPORT</b><span>ID: ${esc(id)}</span><span style="margin-left:auto">${esc(S.cfg?.model||'')} · ${esc(S.cfg?.device||'')}</span></div>
+    <h1 class="${streaming && !R.sections.length ? 'typing' : ''}">${inline(R.title || '리포트 작성 중…')}</h1>${R.subtitle ? `<p class="subtitle">${inline(R.subtitle)}</p>` : ''}<hr>
+    ${R.sections.map((s,i) => `<details class="sec" open><summary><span class="sn">${s.no}</span><h2>${inline(s.title)}</h2><span class="chev">▾</span></summary><div class="body ${streaming && i===R.sections.length-1 ? 'typing' : ''}">${blocks(s.lines)}</div></details>`).join('')}`;
+  const done = streaming ? R.sections.length - 1 : R.sections.length;
+  $('#plan').innerHTML = `<li class="${R.title ? 'done' : 'run'}"><span class="dt"></span><span class="k">PL</span>Planning / Outline</li>` +
+    R.sections.map((s,i) => `<li class="${i < done ? 'done' : 'run'}"><span class="dt"></span><span class="k">${s.no}</span>${inline(s.title)}</li>`).join('') +
+    (streaming ? '' : `<li class="done"><span class="dt"></span><span class="k">OK</span>Complete</li>`);
+}
+$('#btnReport').onclick = async () => {
+  $('#btnReport').disabled = true; setStep(4, 'Running'); badge(4,'run'); leftView('report');
+  if($('#app').classList.contains('mode-work')) setMode('dual');
+  log('> Report Agent — 시뮬레이션 기록으로 예측 리포트 작성', 'ok'); const t0 = performance.now();
+  try{ S.report = await stream('/api/report', {}, t => renderReport(t, true)); renderReport(S.report, false); badge(4,'done');
+    log(`✓ 리포트 완료 — ${((performance.now()-t0)/1000).toFixed(1)}s`, 'ok'); enterInteraction(); }
+  catch(e){ log('리포트 실패: ' + e.message, 'w'); setStatus('Error'); }
+  $('#btnReport').disabled = false; $('#btnReport').textContent = '리포트 다시 생성 →';
+};
+
+// ── card 05: interaction ─────────────────────────────────────────────
+function enterInteraction(){ setStep(5, 'Completed'); badge(5,'ready'); undim(5); renderChat(); }
+function setTool(t, aid){
+  S.tool = t; $$('.tool').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+  $('#chatPanel').style.display = t === 'survey' ? 'none' : ''; $('#surveyPanel').style.display = t === 'survey' ? '' : 'none';
+  if(t === 'agent'){ if(aid != null && aid !== '') $('#agentSel').value = aid; if($('#agentSel').value === ''){ const f = live()[0]; if(f) $('#agentSel').value = f.id; } S.aid = +$('#agentSel').value; }
+  renderChat();
+}
+$$('.tool').forEach(b => b.addEventListener('click', ev => { if(ev.target.tagName === 'SELECT' || ev.target.tagName === 'OPTION') return; setTool(b.dataset.t); }));
+$('#agentSel').onchange = () => setTool('agent', $('#agentSel').value);
+function interview(id){ undim(5); if($('#app').classList.contains('mode-graph')) setMode('dual');
+  setTool('agent', id); $('#c5').scrollIntoView({behavior:'smooth', block:'start'}); setTimeout(() => $('#chatIn').focus(), 450); }
+window.interview = interview;
+function chatHist(){ return S.tool === 'report' ? S.chat.report : (S.chat.agent[S.aid] = S.chat.agent[S.aid] || []); }
+function richMsg(t){ return esc(t).replace(/^&gt;\s?(.*)$/gm, '<blockquote>$1</blockquote>').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>'); }
+function renderChat(){
+  if(S.tool === 'survey') return;
+  const box = $('#chat');
+  if(S.tool === 'report'){ $('#cAv').textContent = 'R'; $('#cAv').style.background = 'var(--ink)'; $('#cName').textContent = 'Report Agent · Chat'; $('#cSub').textContent = '시뮬레이션 세계 전체를 기억하는 리포트 에이전트'; }
+  else { const a = S.agents[S.aid]; if(!a) return; $('#cAv').textContent = a.name.slice(0,1); $('#cAv').style.background = stanceColor(a.stance);
+    $('#cName').textContent = `${a.name} · @${a.handle}`; $('#cSub').textContent = `${a.age}세 ${a.occupation} · 현재 ${stanceWord(a.stance)} (${sgn(a.stance)})`; }
+  const hist = chatHist();
+  box.innerHTML = hist.length ? '' : `<div style="margin:auto;text-align:center;color:var(--faint);font-size:12.5px;line-height:2">${S.tool==='report' ? '예) 한마디로 여론은 좋아졌나요, 나빠졌나요? 왜죠?<br>예) 변수 주입 이후 가장 크게 움직인 집단은?' : '예) 처음 기사를 봤을 때 어떤 생각이 들었나요?<br>예) 무엇 때문에 생각이 바뀌었나요?'}</div>`;
+  for(const m of hist) box.appendChild(msgEl(m.role, m.content));
+  box.scrollTop = box.scrollHeight;
+}
+function msgEl(role, content){
+  const d = document.createElement('div'); d.className = 'msg ' + (role === 'user' ? 'u' : 'a');
+  const ag = S.agents[S.aid] || {name:'?'};
+  const name = role === 'user' ? 'You' : S.tool === 'report' ? 'Report Agent' : ag.name;
+  const av = role === 'user' ? 'U' : S.tool === 'report' ? 'R' : ag.name.slice(0,1);
+  d.innerHTML = `<div class="av sm" style="${role==='user' ? '' : 'background:var(--paper2);color:var(--ink)'}">${esc(av)}</div><div style="min-width:0"><div class="mt" style="${role==='user'?'text-align:right':''}">${esc(name)} · ${new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}</div><div class="mb">${richMsg(content)}</div></div>`;
+  return d;
+}
+async function sendChat(){
+  const q = $('#chatIn').value.trim(); if(!q) return; $('#chatIn').value = '';
+  const hist = chatHist(), box = $('#chat'); if(!hist.length) box.innerHTML = '';
+  box.appendChild(msgEl('user', q)); const a = msgEl('assistant', ''); const mb = a.querySelector('.mb'); mb.classList.add('typing'); box.appendChild(a); box.scrollTop = box.scrollHeight;
+  const path = S.tool === 'report' ? '/api/report_chat' : '/api/interview', body = S.tool === 'report' ? {message:q, history:hist} : {agent:S.aid, message:q, history:hist};
+  try{ const ans = await stream(path, body, t => { mb.innerHTML = richMsg(t); box.scrollTop = box.scrollHeight; }); hist.push({role:'user', content:q}, {role:'assistant', content:ans}); }
+  catch(e){ mb.textContent = '오류: ' + e.message; }
+  mb.classList.remove('typing');
+}
+$('#chatSend').onclick = sendChat; $('#chatIn').addEventListener('keydown', e => { if(e.key==='Enter' && !e.isComposing) sendChat(); });
+$('#surveySend').onclick = async () => {
+  const q = $('#surveyQ').value.trim(); if(!q) return; $('#surveySend').disabled = true; $('#survey').innerHTML = '';
+  const cnt = {찬성:0, 중립:0, 반대:0}, total = live().length, t0 = performance.now();
+  const drawDist = () => { const n = cnt.찬성+cnt.중립+cnt.반대;
+    $('#dist').innerHTML = [['찬성','var(--sup)'],['중립','#bdbdba'],['반대','var(--opp)']].map(([k,c]) => `<div style="flex:${cnt[k]||0.0001};background:${c}">${cnt[k] ? k+' '+cnt[k] : ''}</div>`).join('');
+    $('#distLbl').innerHTML = `<span class="mono">${n} / ${total} 응답 · ${((performance.now()-t0)/1000).toFixed(1)}s</span>`; };
+  drawDist(); let seen = 0;
+  try{ await stream('/api/survey', {question:q, concurrency:+$('#conc').value || 32}, t => {
+      const lines = t.split('\n'); const complete = lines.slice(0, -1);
+      for(const ln of complete.slice(seen)){ if(!ln.trim()) continue; const r = JSON.parse(ln), a = S.agents[r.agent]; const c = ['찬성','중립','반대'].find(k => r.choice.includes(k)) || '중립'; cnt[c]++;
+        const d = document.createElement('div'); d.className = 'sv'; d.innerHTML = `<span class="pill ${c==='찬성'?'sup':c==='반대'?'opp':'neu'}">${c}</span><div><span class="who" onclick="interview(${r.agent})">${esc(a.name)} @${esc(a.handle)} · ${esc(a.occupation)}</span><p>${esc(r.answer)}</p></div>`;
+        $('#survey').prepend(d); }
+      seen = complete.length; drawDist(); }); }
+  catch(e){ log('설문 실패: ' + e.message, 'w'); }
+  $('#surveySend').disabled = false;
+};
+$('#surveyQ').addEventListener('keydown', e => { if(e.key==='Enter' && !e.isComposing) $('#surveySend').click(); });
+
+// ── metrics console ──────────────────────────────────────────────────
+function onMetrics(m){
+  $('#mTps').innerHTML = fmt(m.tok_s) + '<small>tok/s</small>'; $('#mInf').textContent = m.inflight; $('#mReq').innerHTML = fmt(m.requests) + (m.failed ? `<small>${m.failed} fail</small>` : '');
+  $('#mLat').innerHTML = m.lat_p50 != null ? m.lat_p50.toFixed(2) + '<small>s</small>' : '—';
+  $('#mW').innerHTML = m.watts != null ? fmt(m.watts) + '<small>W</small>' : '—'; $('#mTpj').textContent = m.tok_per_j ? fmt(m.tok_per_j, 2) : '—';
+  const pw = m.power_status === 'off' ? 'power: off' : m.power_status === 'live' ? `power ${m.watts_per_dev.map(w => w.toFixed(0)).join('/')} W · ${fmt(m.energy_j/3600, 3)} Wh` : 'power: ' + m.power_status;
+  $('#mSub').textContent = `in ${fmt(m.in_tokens)} · out ${fmt(m.out_tokens)} tok · avg ${fmt(m.tok_s_avg,1)} tok/s · peak ${m.peak_inflight} · ${pw}`;
+  S.spark.push([m.tok_s, m.watts || 0]); if(S.spark.length > 150) S.spark.shift();
+  const el = $('#spark'), W = el.clientWidth, H = el.clientHeight; if(!W) return;
+  const mx = Math.max(1, ...S.spark.map(x => x[0])), mw = Math.max(1, ...S.spark.map(x => x[1]));
+  const line = (k, m) => S.spark.map((v,i) => `${i/149*W},${H-1-(v[k]/m)*(H-4)}`).join(' ');
+  el.innerHTML = `<polyline points="${line(1, mw)}" fill="none" stroke="#e89a00" stroke-width="1" stroke-opacity=".7"/><polyline points="${line(0, mx)}" fill="none" stroke="#ff4d1c" stroke-width="1.5"/>`;
+}
+
+// ── SSE ──────────────────────────────────────────────────────────────
+function connect(){
+  const es = new EventSource('/api/events');
+  es.addEventListener('metrics', e => onMetrics(JSON.parse(e.data)));
+  es.addEventListener('log', e => { const d = JSON.parse(e.data); log(d.text, d.level === 'warn' ? 'w' : ''); });
+  let pend = false;
+  es.addEventListener('agent', e => { const a = JSON.parse(e.data); const fresh = !S.agents[a.id]; addAgent(a);
+    if(!pend){ pend = true; setTimeout(() => { pend = false; rebuildGraph(); }, 300); }
+    if(fresh){ $('#personas').appendChild(personaCard(a)); $('#pcount').textContent = $('#personas').children.length + '명'; } });
+  es.addEventListener('round_start', e => { const d = JSON.parse(e.data); S.round = d.round; updateProgress(); $('#clock').textContent = d.clock; });
+  es.addEventListener('action', e => onAction(JSON.parse(e.data)));
+  es.addEventListener('round_end', e => { const d = JSON.parse(e.data); S.history = S.history.filter(h => h.round !== d.round).concat([d]); drawChart();
+    if(d.seconds) log(`✓ R${d.round} 종료 — ${d.seconds.toFixed(1)}s · 찬성 ${(d.support*100).toFixed(0)}% / 중립 ${(d.neutral*100).toFixed(0)}% / 반대 ${(d.oppose*100).toFixed(0)}%`, 'ok'); });
+  es.addEventListener('sim_done', e => { S.running = false; $('#btnStop').disabled = true; $('#btnSim').disabled = false; $('#btnSim').textContent = '이어서 더 돌리기 →'; badge(3,'done');
+    $('#btnReport').disabled = false; setStep(3, 'Completed'); undim(4); badge(4,'ready'); graphStats(); renderLegend();
+    const m = JSON.parse(e.data).metrics; if(m) log(`✓ 시뮬레이션 완료 — 요청 ${m.requests}, 출력 ${fmt(m.out_tokens)} tok, ${fmt(m.elapsed,1)}s, 평균 ${fmt(m.tok_s_avg,1)} tok/s` + (m.tok_per_j ? `, ${fmt(m.tok_per_j,2)} tok/J` : ''), 'ok'); });
+}
+
+// ── boot ─────────────────────────────────────────────────────────────
+async function boot(){
+  connect();
+  const cfg = S.cfg = await api('/api/config');
+  $('#factModel').textContent = (cfg.model || '—').split('/').pop(); $('#factModelSub').textContent = cfg.model || 'LLM'; $('#factDev').textContent = cfg.device;
+  $('#modelName').textContent = cfg.model; $('#devName').textContent = cfg.device; $('#footEp').textContent = cfg.base_url.replace(/^https?:\/\//,'');
+  const box = $('#samples'); Object.entries(cfg.samples).forEach(([k, txt], i) => { const b = document.createElement('button'); b.className = 'chip';
+    b.textContent = '예시 ' + (i+1) + ' · ' + ((txt.match(/^#\s*(?:\[[^\]]*\]\s*)?(.+)$/m)||[,k])[1]).slice(0, 22) + '…'; b.onclick = () => { $$('#samples .chip').forEach(x => x.classList.remove('on')); b.classList.add('on'); loadSample(txt); }; box.appendChild(b); if(i===0) b.click(); });
+  api('/api/models').then(r => { $('#sysTitle').textContent = r.ok ? '준비 완료' : '엔드포인트 연결 실패'; $('#sysDesc').textContent = r.ok ? `예측 엔진 대기 중 — ${cfg.device} 엔드포인트가 ${r.models.length}개 모델을 서빙하고 있습니다. 비정형 텍스트를 넣어 시뮬레이션 시퀀스를 초기화하세요.` : r.error;
+    if(!r.ok){ setStatus('Error'); $('#btnStart').disabled = true; } });
+
+  const st = await api('/api/state');
+  if(st.graph && st.graph.entities.length){
+    $('#seed').value = st.seed; $('#question').value = st.question; S.graph = st.graph; showApp(); renderGraphCard(); badge(1,'done');
+    st.agents.forEach(addAgent); st.posts.forEach(p => addPost(p)); S.history = st.history; S.injections = st.injections; S.round = st.round; S.rounds = Math.max(S.rounds, st.round); S.running = st.running;
+    for(const p of st.posts){ const par = p.parent != null ? S.posts.get(p.parent) : null;
+      if(p.author >= 0 && par && par.author >= 0 && par.author !== p.author) gState.acts.push({k:'r'+p.id, from:'a:'+p.author, to:'a:'+par.author, t:-1e9, color:ACT_COLOR[p.kind]||'#999'}); }
+    renderInjections(); renderPersonas(); updateProgress(); drawChart(); rebuildGraph(); setTimeout(fitGraph, 1600);
+    if(st.agents.length){ badge(2,'done'); undim(2, 3); $('#btnSim').disabled = st.running; }
+    if(st.running){ setStep(3,'Running'); badge(3,'run'); $('#btnStop').disabled = false; setColorBy('stance'); }
+    else if(st.history.length > 1){ badge(3,'done'); $('#btnReport').disabled = false; undim(4); setStep(3,'Completed'); setColorBy('stance'); $('#btnSim').textContent = '이어서 더 돌리기 →'; }
+    else { setStep(st.agents.length ? 2 : 1, 'Ready'); if(st.agents.length) badge(3,'ready'); }
+    if(st.report){ S.report = st.report; renderReport(st.report, false); badge(4,'done'); enterInteraction(); }
+    log('세션 복원 — 진행 중이던 세계를 불러왔습니다', 'ok');
+    const cur = st.report ? 5 : st.history.length > 1 ? 4 : st.agents.length ? 3 : 2; setTimeout(() => $('#c'+cur).scrollIntoView({block:'start'}), 300);
+  } else $('#doc').innerHTML = EMPTY_DOC;
+}
+const ro = new ResizeObserver(() => { resizeGraph(); drawChart(); }); ro.observe($('#left')); ro.observe($('#right'));
+boot().catch(e => log('초기화 실패: ' + e.message, 'w'));
+</script>
+</body>
+</html>

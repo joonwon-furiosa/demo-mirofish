@@ -1,0 +1,14 @@
+.env
+.env.local
+.venv/
+node_modules/
+__pycache__/
+.DS_Store
+*.log
+logs/
+state/
+runs/
+rag_storage/
+inputs/
+dist/
+*.tsbuildinfo
